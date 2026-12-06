@@ -1,6 +1,6 @@
 # Build arguments
 ARG BUILD_IMAGE_PATH=golang
-ARG BUILD_IMAGE_TAG=1.23.4-alpine3.21
+ARG BUILD_IMAGE_TAG=1.27.4-alpine3.24
 
 # Build-time metadata
 ARG VERSION=unknown
@@ -44,7 +44,7 @@ RUN CGO_ENABLED=0 GOARCH=${GOARCH} GOOS=${GOOS} go build \
     -o "/app/${APP_NAME}"
 
 # Final stage
-FROM alpine:3.21.0
+FROM alpine:3.25.0
 ARG APP_NAME
 
 COPY --from=build-stage /app/${APP_NAME} /app/${APP_NAME}

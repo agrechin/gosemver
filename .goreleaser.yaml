@@ -36,7 +36,7 @@ builds:
 kos:
   - repositories:
       - ghcr.io/agrechin/gosemver
-    base_image: alpine:3.21.0
+    base_image: alpine:3.25.0
     labels:
       org.opencontainers.image.source: https://github.com/agrechin/gosemver
       org.opencontainers.image.url: https://github.com/agrechin/gosemver
