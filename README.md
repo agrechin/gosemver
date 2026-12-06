@@ -130,6 +130,21 @@ $ gosemver bump release 1.2.3-beta.1
 1.2.3
 ```
 
+## Development
+
+Development tasks run through [Task](https://taskfile.dev); `task --list` shows them all. The
+toolchain version comes from `go.mod`, and lint and security checks need
+[golangci-lint](https://golangci-lint.run) v2 and
+[govulncheck](https://pkg.go.dev/golang.org/x/vuln/cmd/govulncheck) on `PATH`.
+
+```shell
+task check            # full CI gate: lint, tests, race tests, gosec, govulncheck, build
+task run -- bump major 1.2.3
+task test:cover       # coverage report in .build/coverage/
+task release:snapshot # local GoReleaser build in .build/dist/
+task hooks:install    # run `task check` before every git push
+```
+
 ## License
 
 This project can be licensed under MIT or the Apache 2.0 licenses — see the
