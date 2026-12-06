@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/andreygrechin/gosemver/pkg/gosemver"
+	"github.com/agrechin/gosemver/pkg/gosemver"
 )
 
 func TestParseSemVer(t *testing.T) {

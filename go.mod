@@ -1,4 +1,4 @@
-module github.com/andreygrechin/gosemver
+module github.com/agrechin/gosemver
 
 go 1.23.0
 

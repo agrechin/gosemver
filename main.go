@@ -1,7 +1,7 @@
 package main
 
 import (
-	"github.com/andreygrechin/gosemver/cmd"
+	"github.com/agrechin/gosemver/cmd"
 )
 
 func main() {

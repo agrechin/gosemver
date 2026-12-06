@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"os"
 
-	c "github.com/andreygrechin/gosemver/internal/config"
-	"github.com/andreygrechin/gosemver/pkg/gosemver"
+	c "github.com/agrechin/gosemver/internal/config"
+	"github.com/agrechin/gosemver/pkg/gosemver"
 	"github.com/spf13/cobra"
 )
 
