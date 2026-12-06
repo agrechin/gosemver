@@ -82,10 +82,12 @@ archives:
       {{- else if eq .Arch "386" }}i386
       {{- else }}{{ .Arch }}{{ end }}
       {{- if .Arm }}v{{ .Arm }}{{ end -}}
-    format: tar.gz
+    formats:
+      - tar.gz
     format_overrides:
       - goos: windows
-        format: zip
+        formats:
+          - zip
     builds_info:
       group: root
       owner: root
@@ -117,30 +119,41 @@ archives:
           group: root
           mtime: "{{ .CommitDate }}"
 
-brews:
+# Homebrew Cask: GoReleaser deprecated `brews` (formulae) in favor of casks.
+homebrew_casks:
   - name: gosemver
     ids:
       - default
-    url_template: "https://github.com/agrechin/gosemver/releases/download/{{ .Tag }}/{{ .ArtifactName }}"
+    binaries:
+      - gosemver
+    url:
+      template: "https://github.com/agrechin/gosemver/releases/download/{{ .Tag }}/{{ .ArtifactName }}"
 
     commit_author:
       name: Andrei Grechin
       email: 36399892+agrechin@users.noreply.github.com
-    commit_msg_template: "Brew formula update for {{ .ProjectName }} version {{ .Tag }}"
-    directory: Formula
+    commit_msg_template: "Brew cask update for {{ .ProjectName }} version {{ .Tag }}"
+    directory: Casks
 
     homepage: "https://github.com/agrechin/gosemver"
     description: A command-line utility and a library for validating, comparing, and manipulating semantic versions, fully adhering to the Semantic Versioning 2.0.0 specification.
     license: "MIT"
     skip_upload: false
 
-    test: |
-      system "#{bin}/gosemver version"
+    # The binary is not signed or notarized, so Gatekeeper would block the
+    # quarantined download. Strip the attribute, as GoReleaser documents for
+    # unsigned binaries.
+    hooks:
+      post:
+        install_steps: |
+          on_macos do
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/gosemver"]
+          end
 
     repository:
       owner: agrechin
       name: homebrew-tap
-      branch: update-formula-{{ .Tag }}
+      branch: update-cask-{{ .Tag }}
       pull_request:
         enabled: true
         draft: true

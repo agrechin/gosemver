@@ -31,11 +31,11 @@ go install github.com/agrechin/gosemver@latest
 You may also install the latest version of `gosemver` using the Homebrew tap:
 
 ```shell
-brew install agrechin/tap/gosemver
+brew install --cask agrechin/tap/gosemver
 
 # to update, run
 brew update
-brew upgrade gosemver
+brew upgrade --cask gosemver
 ```
 
 ### Containers
