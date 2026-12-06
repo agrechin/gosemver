@@ -23,11 +23,9 @@ See also:
 func Execute() {
 	err := rootCmd.Execute()
 	if err != nil {
-		var exitError *exec.ExitError
-
 		fmt.Printf("error: %v\n", err)
 
-		if errors.As(err, &exitError) {
+		if exitError, ok := errors.AsType[*exec.ExitError](err); ok {
 			os.Exit(exitError.ExitCode())
 		}
 

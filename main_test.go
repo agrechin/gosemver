@@ -79,9 +79,7 @@ func TestExitCodes(t *testing.T) {
 			exitCode := 0
 
 			if err != nil {
-				var exitError *exec.ExitError
-
-				if errors.As(err, &exitError) {
+				if exitError, ok := errors.AsType[*exec.ExitError](err); ok {
 					exitCode = exitError.ExitCode()
 				}
 			}
