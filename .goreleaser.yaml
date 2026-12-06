@@ -35,19 +35,19 @@ builds:
 
 kos:
   - repositories:
-      - ghcr.io/andreygrechin/gosemver
+      - ghcr.io/agrechin/gosemver
     base_image: alpine:3.21.0
     labels:
-      org.opencontainers.image.source: https://github.com/andreygrechin/gosemver
-      org.opencontainers.image.url: https://github.com/andreygrechin/gosemver
+      org.opencontainers.image.source: https://github.com/agrechin/gosemver
+      org.opencontainers.image.url: https://github.com/agrechin/gosemver
       org.opencontainers.image.version: "{{ .Version }}"
       org.opencontainers.image.created: "{{ .CommitTimestamp }}"
       org.opencontainers.image.licenses: MIT
       org.opencontainers.image.description: >
         A command-line utility and a library for validating, comparing, and manipulating semantic versions, fully adhering to the Semantic Versioning 2.0.0 specification.
     annotations:
-      org.opencontainers.image.source: https://github.com/andreygrechin/gosemver
-      org.opencontainers.image.url: https://github.com/andreygrechin/gosemver
+      org.opencontainers.image.source: https://github.com/agrechin/gosemver
+      org.opencontainers.image.url: https://github.com/agrechin/gosemver
       org.opencontainers.image.version: "{{ .Version }}"
       org.opencontainers.image.created: "{{ .CommitTimestamp }}"
       org.opencontainers.image.licenses: MIT
@@ -63,9 +63,9 @@ kos:
     ldflags:
       - -s
       - -w
-      - -X github.com/andreygrechin/gosemver/internal/config.Version={{ .Version }}
-      - -X github.com/andreygrechin/gosemver/internal/config.BuildTime={{ .CommitTimestamp }}
-      - -X github.com/andreygrechin/gosemver/internal/config.Commit="{{ .Commit }}"
+      - -X github.com/agrechin/gosemver/internal/config.Version={{ .Version }}
+      - -X github.com/agrechin/gosemver/internal/config.BuildTime={{ .CommitTimestamp }}
+      - -X github.com/agrechin/gosemver/internal/config.Commit="{{ .Commit }}"
     bare: true
     preserve_import_paths: false
     platforms:
@@ -121,15 +121,15 @@ brews:
   - name: gosemver
     ids:
       - default
-    url_template: "https://github.com/andreygrechin/gosemver/releases/download/{{ .Tag }}/{{ .ArtifactName }}"
+    url_template: "https://github.com/agrechin/gosemver/releases/download/{{ .Tag }}/{{ .ArtifactName }}"
 
     commit_author:
       name: Andrey Grechin
-      email: 36399892+andreygrechin@users.noreply.github.com
+      email: 36399892+agrechin@users.noreply.github.com
     commit_msg_template: "Brew formula update for {{ .ProjectName }} version {{ .Tag }}"
     directory: Formula
 
-    homepage: "https://github.com/andreygrechin/gosemver"
+    homepage: "https://github.com/agrechin/gosemver"
     description: A command-line utility and a library for validating, comparing, and manipulating semantic versions, fully adhering to the Semantic Versioning 2.0.0 specification.
     license: "MIT"
     skip_upload: false
@@ -138,14 +138,14 @@ brews:
       system "#{bin}/gosemver version"
 
     repository:
-      owner: andreygrechin
+      owner: agrechin
       name: homebrew-tap
       branch: update-formula-{{ .Tag }}
       pull_request:
         enabled: true
         draft: true
         base:
-          owner: andreygrechin
+          owner: agrechin
           name: homebrew-tap
           branch: main
 
@@ -194,4 +194,4 @@ release:
   replace_existing_draft: true
   name_template: "gosemver v{{ .Version }}"
   footer: |
-    **Full Changelog**: https://github.com/andreygrechin/gosemver/compare/{{ .PreviousTag }}...{{ .Tag }}
+    **Full Changelog**: https://github.com/agrechin/gosemver/compare/{{ .PreviousTag }}...{{ .Tag }}

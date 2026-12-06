@@ -7,7 +7,7 @@ ARG VERSION=unknown
 ARG COMMIT=unknown
 ARG BUILDTIME=unknown
 ARG APP_NAME=gosemver
-ARG MOD_PATH=github.com/andreygrechin/gosemver
+ARG MOD_PATH=github.com/agrechin/gosemver
 
 # Build platform
 ARG GOARCH=amd64

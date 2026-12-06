@@ -3,11 +3,11 @@
 A command-line utility and a library for validating, comparing, and manipulating semantic versions,
 fully adhering to the [Semantic Versioning 2.0.0](https://semver.org) specification. Written in Go.
 
-[![Go Report Card](https://goreportcard.com/badge/github.com/andreygrechin/gosemver)](https://goreportcard.com/report/github.com/andreygrechin/gosemver)
-[![codecov](https://codecov.io/gh/andreygrechin/gosemver/graph/badge.svg?token=789FTQPOB0)](https://codecov.io/gh/andreygrechin/gosemver)
-[![Go Reference](https://pkg.go.dev/badge/github.com/andreygrechin/gosemver.svg)](https://pkg.go.dev/github.com/andreygrechin/gosemver)
-[![license](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/andreygrechin/gosemver/blob/main/licenses/LICENSE.MIT)
-[![license](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://github.com/andreygrechin/gosemver/blob/main/licenses/LICENSE.Apache-2.0)
+[![Go Report Card](https://goreportcard.com/badge/github.com/agrechin/gosemver)](https://goreportcard.com/report/github.com/agrechin/gosemver)
+[![codecov](https://codecov.io/gh/agrechin/gosemver/graph/badge.svg?token=789FTQPOB0)](https://codecov.io/gh/agrechin/gosemver)
+[![Go Reference](https://pkg.go.dev/badge/github.com/agrechin/gosemver.svg)](https://pkg.go.dev/github.com/agrechin/gosemver)
+[![license](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/agrechin/gosemver/blob/main/licenses/LICENSE.MIT)
+[![license](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://github.com/agrechin/gosemver/blob/main/licenses/LICENSE.Apache-2.0)
 
 ## Features
 
@@ -23,7 +23,7 @@ fully adhering to the [Semantic Versioning 2.0.0](https://semver.org) specificat
 ### go install
 
 ```shell
-go install github.com/andreygrechin/gosemver@latest
+go install github.com/agrechin/gosemver@latest
 ```
 
 ### Homebrew tap
@@ -31,7 +31,7 @@ go install github.com/andreygrechin/gosemver@latest
 You may also install the latest version of `gosemver` using the Homebrew tap:
 
 ```shell
-brew install andreygrechin/tap/gosemver
+brew install agrechin/tap/gosemver
 
 # to update, run
 brew update
@@ -41,14 +41,14 @@ brew upgrade gosemver
 ### Containers
 
 ```shell
-$ docker run --rm ghcr.io/andreygrechin/gosemver:latest validate 1.2.3
+$ docker run --rm ghcr.io/agrechin/gosemver:latest validate 1.2.3
 valid
 ```
 
 ### Manually
 
 Download the pre-compiled binaries from
-[the releases page](https://github.com/andreygrechin/gosemver/releases/) and copy them to a desired
+[the releases page](https://github.com/agrechin/gosemver/releases/) and copy them to a desired
 location.
 
 ## Usage

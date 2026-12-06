@@ -6,7 +6,7 @@ import (
 	"os"
 	"os/exec"
 
-	c "github.com/andreygrechin/gosemver/internal/config"
+	c "github.com/agrechin/gosemver/internal/config"
 	"github.com/spf13/cobra"
 )
 
