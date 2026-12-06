@@ -36,6 +36,7 @@ Examples:
 			diffResult    string
 			diffResultErr error
 		)
+
 		if len(args) == diffNArgs {
 			version := args[0]
 			otherVersion := args[1]
@@ -48,10 +49,12 @@ Examples:
 				fmt.Fprintf(os.Stderr, "Failed to get arguments: %v\n", err)
 				os.Exit(c.ExitOtherErrors)
 			}
+
 			if versions == "" {
 				fmt.Fprintln(os.Stderr, "Error: versions string is empty")
 				os.Exit(c.ExitOtherErrors)
 			}
+
 			versionsSlice := strings.Split(versions, " ")
 			if len(versionsSlice) != diffNArgs {
 				fmt.Fprintln(os.Stderr, "Error: two versions should be provided")
@@ -60,11 +63,14 @@ Examples:
 
 			diffResult, diffResultErr = gosemver.CommandDiff(versionsSlice[0], versionsSlice[1])
 		}
+
 		if diffResultErr != nil {
 			fmt.Fprintf(os.Stderr, "Error: %v\n", diffResultErr)
+
 			if errors.Is(diffResultErr, gosemver.ErrInvalidVersion) {
 				os.Exit(c.ExitInvalidSemver)
 			}
+
 			os.Exit(c.ExitOtherErrors)
 		}
 

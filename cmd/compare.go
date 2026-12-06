@@ -36,21 +36,25 @@ Examples:
 			compareResult    int
 			compareResultErr error
 		)
+
 		if len(args) == compareNArgs {
 			version := args[0]
 			otherVersion := args[1]
 			compareResult, compareResultErr = gosemver.CompareSemVer(version, otherVersion)
 		}
+
 		if len(args) == compareNArgsStdin {
 			versions, err := gosemver.GetLastArg(*cmd, args)
 			if err != nil {
 				fmt.Fprintf(os.Stderr, "Failed to get arguments: %v\n", err)
 				os.Exit(c.ExitOtherErrors)
 			}
+
 			if versions == "" {
 				fmt.Fprintln(os.Stderr, "Error: versions string is empty")
 				os.Exit(c.ExitOtherErrors)
 			}
+
 			versionsSlice := strings.Split(versions, " ")
 			if len(versionsSlice) != compareNArgs {
 				fmt.Fprintln(os.Stderr, "Error: two versions should be provided")
@@ -59,13 +63,17 @@ Examples:
 
 			compareResult, compareResultErr = gosemver.CompareSemVer(versionsSlice[0], versionsSlice[1])
 		}
+
 		if compareResultErr != nil {
 			fmt.Fprintf(os.Stderr, "Error: %v\n", compareResultErr)
+
 			if errors.Is(compareResultErr, gosemver.ErrInvalidVersion) {
 				os.Exit(c.ExitInvalidSemver)
 			}
+
 			os.Exit(c.ExitOtherErrors)
 		}
+
 		fmt.Println(compareResult)
 	},
 }

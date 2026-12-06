@@ -15,6 +15,5 @@ uv.lock
 .aider*
 
 # Project
-bin/
-dist/
-covdatafiles/
+.build/
+.task/

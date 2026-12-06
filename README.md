@@ -31,11 +31,11 @@ go install github.com/agrechin/gosemver@latest
 You may also install the latest version of `gosemver` using the Homebrew tap:
 
 ```shell
-brew install agrechin/tap/gosemver
+brew install --cask agrechin/tap/gosemver
 
 # to update, run
 brew update
-brew upgrade gosemver
+brew upgrade --cask gosemver
 ```
 
 ### Containers
@@ -128,6 +128,21 @@ $ gosemver bump prerelease 1.2.3-beta1
 
 $ gosemver bump release 1.2.3-beta.1
 1.2.3
+```
+
+## Development
+
+Development tasks run through [Task](https://taskfile.dev); `task --list` shows them all. The
+toolchain version comes from `go.mod`, and lint and security checks need
+[golangci-lint](https://golangci-lint.run) v2 and
+[govulncheck](https://pkg.go.dev/golang.org/x/vuln/cmd/govulncheck) on `PATH`.
+
+```shell
+task check            # full CI gate: lint, tests, race tests, gosec, govulncheck, build
+task run -- bump major 1.2.3
+task test:cover       # coverage report in .build/coverage/
+task release:snapshot # local GoReleaser build in .build/dist/
+task hooks:install    # run `task check` before every git push
 ```
 
 ## License

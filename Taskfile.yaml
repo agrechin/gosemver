@@ -1,0 +1,322 @@
+---
+# https://taskfile.dev
+
+version: "3"
+
+dotenv: ['.env']
+
+vars:
+  # Use the same exact Go toolchain locally as setup-go installs in CI/releases.
+  GO_TOOLCHAIN:
+    sh: awk '$1 == "go" { print "go" $2; exit }' go.mod
+  # Prefix each Go/tooling command rather than setting it in `env:`: Task does
+  # not override a GOTOOLCHAIN the shell already exports.
+  GO_ENV: 'GOTOOLCHAIN={{.GO_TOOLCHAIN}}'
+  # go.mod is the single source of truth: MODULE feeds the ldflags import paths
+  # and its last element is the app (and binary) name.
+  # Read with awk rather than `go list -m`: global vars are evaluated eagerly for
+  # every task, so shelling out to `go` would put the toolchain — and a module
+  # download on a cold cache — on the critical path of every invocation, even
+  # `task --list`.
+  MODULE:
+    sh: awk '$1 == "module" { print $2; exit }' go.mod
+  APP_NAME: '{{base .MODULE}}'
+  VERSION_PKG: '{{.MODULE}}/internal/config'
+  BUILD_ROOT: .build
+  BUILD_DIR: '{{.BUILD_ROOT}}/bin'
+  COVERAGE_DIR: '{{.BUILD_ROOT}}/coverage'
+  DIST_DIR: '{{.BUILD_ROOT}}/dist'
+  # Mirrors the goos x goarch matrix of `builds` in .goreleaser.yaml; keep the
+  # two in sync.
+  VULNERABILITY_SCAN_TARGETS:
+    - darwin/amd64
+    - darwin/arm64
+    - linux/amd64
+    - linux/arm64
+    - windows/amd64
+    - windows/arm64
+  RUNTIME_COVERAGE_DIR: '{{.COVERAGE_DIR}}/runtime'
+  RUNTIME_COVERAGE_BINARY: '{{.BUILD_DIR}}/{{.APP_NAME}}-cover'
+  # internal/config only holds the ldflags-injected build metadata and exit
+  # codes, so it is left out of coverage like a version package.
+  COVERAGE_EXCLUDE: '/internal/config$'
+  VERSION:
+    sh: git describe --tags --always --dirty 2>/dev/null || echo dev
+  COMMIT:
+    sh: git rev-parse --short HEAD 2>/dev/null || echo none
+  BUILDTIME:
+    sh: date -u '+%Y-%m-%dT%H:%M:%SZ'
+  LDFLAGS: >-
+    -X {{.VERSION_PKG}}.Version={{.VERSION}}
+    -X {{.VERSION_PKG}}.Commit={{.COMMIT}}
+    -X {{.VERSION_PKG}}.BuildTime={{.BUILDTIME}}
+
+tasks:
+  default:
+    desc: Run the development cycle (format + fast checks + build)
+    aliases: [dev]
+    cmds:
+      - task: format
+      - task: check:fast
+      - task: build
+
+  check:fast:
+    desc: Run fast verification (lint + unit tests)
+    cmds:
+      - task: lint
+      - task: test
+
+  check:
+    desc: Run the full CI and pre-push gate
+    cmds:
+      - task: check:fast
+      - task: test:race
+      - task: security
+      - task: build
+
+  hooks:install:
+    desc: Point git at the versioned hooks in .githooks (runs `task check` before every push)
+    cmds:
+      - git config core.hooksPath .githooks
+
+  # ─────────────────────────────────────────────────
+  # Build
+  # ─────────────────────────────────────────────────
+
+  build:
+    desc: Build the application
+    aliases: ['go:build']
+    cmds:
+      - mkdir -p {{.BUILD_DIR}}
+      - CGO_ENABLED=0 {{.GO_ENV}} go build -ldflags "-s -w {{.LDFLAGS}}" -o {{.BUILD_DIR}}/{{.APP_NAME}} .
+      - ./{{.BUILD_DIR}}/{{.APP_NAME}} version
+    sources:
+      - "**/*.go"
+      - go.mod
+      - go.sum
+    generates:
+      - "{{.BUILD_DIR}}/{{.APP_NAME}}"
+
+  build:cover:
+    desc: Build an instrumented binary for runtime coverage
+    cmds:
+      - mkdir -p {{.BUILD_DIR}} {{.COVERAGE_DIR}}
+      - >-
+        CGO_ENABLED=0 {{.GO_ENV}} go build
+        -cover
+        -coverpkg="$({{.GO_ENV}} go list ./... | grep -vE '{{.COVERAGE_EXCLUDE}}' | paste -sd, -)"
+        -ldflags "-s -w {{.LDFLAGS}}"
+        -o {{.RUNTIME_COVERAGE_BINARY}}
+        .
+    sources:
+      - "**/*.go"
+      - go.mod
+      - go.sum
+    generates:
+      - "{{.RUNTIME_COVERAGE_BINARY}}"
+
+  docker:
+    desc: Build the container image from the Dockerfile and smoke-test it
+    preconditions:
+      - sh: docker info >/dev/null 2>&1
+        msg: Docker daemon is not reachable
+    cmds:
+      - >-
+        docker build --tag {{.APP_NAME}}:latest
+        --build-arg VERSION={{.VERSION}}
+        --build-arg COMMIT={{.COMMIT}}
+        --build-arg BUILDTIME={{.BUILDTIME}}
+        --build-arg MOD_PATH={{.MODULE}}
+        --build-arg APP_NAME={{.APP_NAME}}
+        .
+      - docker run --rm {{.APP_NAME}}:latest {{.APP_NAME}} version
+
+  clean:
+    desc: Remove build artifacts
+    cmds:
+      - rm -rf {{.BUILD_ROOT}}
+
+  # ─────────────────────────────────────────────────
+  # Release
+  # ─────────────────────────────────────────────────
+
+  release:check:
+    desc: Validate the GoReleaser configuration
+    cmds:
+      - '{{.GO_ENV}} goreleaser check'
+
+  release:snapshot:
+    desc: Build a local snapshot release without publishing (artifacts in {{.DIST_DIR}}/)
+    cmds:
+      - '{{.GO_ENV}} goreleaser release --snapshot --clean --skip=publish'
+
+  release:
+    desc: Publish a release of the tagged HEAD with GoReleaser (needs GITHUB_TOKEN)
+    preconditions:
+      - sh: test -z "$(git status --porcelain)"
+        msg: Dirty working tree. Commit or stash changes before releasing.
+      - sh: git describe --exact-match --tags HEAD >/dev/null 2>&1
+        msg: HEAD is not tagged. Tag it first, e.g. git tag -a v1.2.3 -m v1.2.3
+    cmds:
+      # GoReleaser's own hooks only tidy go.mod, so run the full gate here.
+      - task: check
+      - '{{.GO_ENV}} goreleaser release --clean'
+
+  release:tag:
+    desc: 'Tag the next version and push the tag (task release:tag -- major|minor|patch, default patch)'
+    deps: [build]
+    vars:
+      PART: '{{.CLI_ARGS | default "patch"}}'
+    preconditions:
+      - sh: test -z "$(git status --porcelain)"
+        msg: Dirty working tree. Commit or stash changes before tagging.
+      - sh: case '{{.PART}}' in major|minor|patch) true ;; *) false ;; esac
+        msg: 'Unknown version part "{{.PART}}": use major, minor or patch'
+    cmds:
+      # Dogfoods the freshly built binary instead of an external semver tool.
+      - |
+        current=$(git describe --tags --abbrev=0)
+        next="v$(./{{.BUILD_DIR}}/{{.APP_NAME}} bump {{.PART}} "$current")"
+        echo "Bumping $current to $next"
+        git tag -a "$next" -m "$next"
+        git push origin "$next"
+
+  # ─────────────────────────────────────────────────
+  # Run
+  # ─────────────────────────────────────────────────
+
+  run:
+    desc: 'Build and run the application (pass arguments after --, e.g. task run -- validate 1.2.3)'
+    deps: [build]
+    cmds:
+      - ./{{.BUILD_DIR}}/{{.APP_NAME}} {{.CLI_ARGS}}
+
+  run:cover:
+    desc: Run the instrumented binary and write runtime coverage data (pass arguments after --)
+    deps: ['build:cover']
+    env:
+      GOCOVERDIR: "{{.RUNTIME_COVERAGE_DIR}}"
+    cmds:
+      - mkdir -p {{.RUNTIME_COVERAGE_DIR}}
+      - ./{{.RUNTIME_COVERAGE_BINARY}} {{.CLI_ARGS}}
+
+  # ─────────────────────────────────────────────────
+  # Testing
+  # ─────────────────────────────────────────────────
+
+  test:
+    desc: Run unit tests
+    aliases: ['go:test']
+    cmds:
+      - '{{.GO_ENV}} go test ./...'
+
+  test:race:
+    desc: Run unit tests with race detection
+    aliases: ['go:test:race']
+    cmds:
+      - '{{.GO_ENV}} go test -race ./...'
+
+  test:all:
+    desc: Run all tests (unit + race)
+    aliases: ['go:test:all']
+    cmds:
+      - task: test
+      - task: test:race
+
+  test:cover:
+    desc: Run tests with coverage report
+    aliases: ['go:test:cover']
+    cmds:
+      - mkdir -p {{.COVERAGE_DIR}}
+      - >-
+        {{.GO_ENV}} go test -coverprofile={{.COVERAGE_DIR}}/coverage.out
+        $({{.GO_ENV}} go list ./... | grep -vE '{{.COVERAGE_EXCLUDE}}')
+      - '{{.GO_ENV}} go tool cover -html={{.COVERAGE_DIR}}/coverage.out -o {{.COVERAGE_DIR}}/coverage.html'
+      - '{{.GO_ENV}} go tool cover -func={{.COVERAGE_DIR}}/coverage.out | tail -1'
+      - echo "Coverage report {{.COVERAGE_DIR}}/coverage.html"
+
+  cover:runtime:
+    desc: Convert runtime coverage data into summary and HTML reports
+    cmds:
+      - mkdir -p {{.COVERAGE_DIR}}
+      - '{{.GO_ENV}} go tool covdata percent -i={{.RUNTIME_COVERAGE_DIR}}'
+      - '{{.GO_ENV}} go tool covdata textfmt -i={{.RUNTIME_COVERAGE_DIR}} -o {{.COVERAGE_DIR}}/runtime.out'
+      - '{{.GO_ENV}} go tool cover -html={{.COVERAGE_DIR}}/runtime.out -o {{.COVERAGE_DIR}}/runtime.html'
+      - echo "Runtime coverage report {{.COVERAGE_DIR}}/runtime.html"
+
+  # ─────────────────────────────────────────────────
+  # Code Quality
+  # ─────────────────────────────────────────────────
+
+  format:
+    desc: Format Go code with golangci-lint formatters and linter auto-fixes
+    aliases: [fmt]
+    cmds:
+      - '{{.GO_ENV}} golangci-lint run --show-stats --fix ./...'
+      - '{{.GO_ENV}} golangci-lint fmt ./...'
+
+  lint:
+    desc: Run golangci-lint with multiple linters enabled
+    cmds:
+      - >-
+        {{.GO_ENV}} golangci-lint run
+        --show-stats
+        --max-issues-per-linter 0
+        --max-same-issues 0
+        ./...
+
+  security:
+    desc: Run Go security checks (gosec + govulncheck)
+    aliases: [sec]
+    cmds:
+      - task: security:gosec
+      - task: security:vuln
+
+  security:gosec:
+    desc: Run gosec through golangci-lint
+    cmds:
+      - '{{.GO_ENV}} golangci-lint run --enable-only gosec ./...'
+
+  security:vuln:
+    desc: Check Go dependencies with govulncheck for every release target, in parallel
+    # deps run concurrently. failfast stays off, so a finding on one target does
+    # not cancel the rest: every target reports before the task fails.
+    deps:
+      - for: {var: VULNERABILITY_SCAN_TARGETS}
+        task: security:vuln:target
+        vars:
+          TARGET: '{{.ITEM}}'
+
+  security:vuln:target:
+    internal: true
+    label: 'security:vuln:{{.TARGET}}'
+    silent: true
+    vars:
+      GOOS: '{{index (splitList "/" .TARGET) 0}}'
+      GOARCH: '{{index (splitList "/" .TARGET) 1}}'
+    cmds:
+      # govulncheck analyzes only the files the target's build constraints
+      # select, so a vulnerability in, say, Windows-only standard-library code
+      # surfaces only in a windows scan. CGO_ENABLED=0 matches the release
+      # builds. The variables are prefixed, like GO_ENV, so a GOOS/GOARCH the
+      # shell exports cannot win. The report is buffered and printed as one
+      # block, because targets scanning in parallel would interleave lines.
+      - |
+        rc=0
+        report=$(CGO_ENABLED=0 GOOS={{.GOOS}} GOARCH={{.GOARCH}} {{.GO_ENV}} govulncheck ./... 2>&1) || rc=$?
+        printf '==> govulncheck %s\n%s\n' '{{.TARGET}}' "$report"
+        exit $rc
+
+  # ─────────────────────────────────────────────────
+  # Dependencies
+  # ─────────────────────────────────────────────────
+
+  deps:
+    desc: Download dependencies
+    cmds:
+      - '{{.GO_ENV}} go mod download'
+
+  tidy:
+    desc: Tidy go.mod
+    cmds:
+      - '{{.GO_ENV}} go mod tidy'

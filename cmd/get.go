@@ -27,23 +27,29 @@ Examples:
 	Args: cobra.ExactArgs(2), //nolint:mnd
 	Run: func(cmd *cobra.Command, args []string) {
 		semverID := args[0]
+
 		version, err := gosemver.GetLastArg(*cmd, args)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "Failed to get arguments: %v\n", err)
 			os.Exit(c.ExitOtherErrors)
 		}
+
 		if version == "" {
 			fmt.Fprintln(os.Stderr, "Error: version string is empty")
 			os.Exit(c.ExitOtherErrors)
 		}
+
 		fullSemver, err := gosemver.GetSemVer(semverID, version)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+
 			if errors.Is(err, gosemver.ErrInvalidVersion) {
 				os.Exit(c.ExitInvalidSemver)
 			}
+
 			os.Exit(c.ExitOtherErrors)
 		}
+
 		fmt.Println(fullSemver)
 	},
 }

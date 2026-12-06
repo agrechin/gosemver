@@ -26,6 +26,7 @@ Examples:
 	Args: cobra.ExactArgs(1),
 	Run: func(cmd *cobra.Command, args []string) {
 		var version string
+
 		version, err := gosemver.GetLastArg(*cmd, args)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "Failed to get arguments: %v\n", err)

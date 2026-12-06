@@ -32,35 +32,44 @@ Examples:
 	Args: cobra.ExactArgs(2), //nolint:mnd
 	Run: func(cmd *cobra.Command, args []string) {
 		semverID := args[0]
+
 		version, err := gosemver.GetLastArg(*cmd, args)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "Failed to get arguments: %v\n", err)
 			os.Exit(c.ExitOtherErrors)
 		}
+
 		if version == "" {
 			fmt.Fprintln(os.Stderr, "Error: version string is empty")
 			os.Exit(c.ExitOtherErrors)
 		}
+
 		if semverID != "prerelease" && newPrereleaseID != "" {
 			fmt.Fprintf(os.Stderr, "Error: The '--prerelease' flag can only be used with the 'prerelease' identifier\n")
 			os.Exit(c.ExitOtherErrors)
 		}
+
 		if semverID != "build" && newBuildID != "" {
 			fmt.Fprintf(os.Stderr, "Error: The '--build' flag can only be used with the 'build' identifier\n")
 			os.Exit(c.ExitOtherErrors)
 		}
+
 		semVer, err := gosemver.BumpSemVer(semverID, version, newPrereleaseID, newBuildID)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+
 			if errors.Is(err, gosemver.ErrInvalidVersion) {
 				os.Exit(c.ExitInvalidSemver)
 			}
+
 			os.Exit(c.ExitOtherErrors)
 		}
+
 		if !gosemver.IsSemVer(semVer.String()) {
 			fmt.Fprintf(os.Stderr, "Error: we get an invalid semantic version after bump: %s\n", semVer)
 			os.Exit(c.ExitInvalidSemver)
 		}
+
 		fmt.Println(semVer)
 	},
 }
