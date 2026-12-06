@@ -135,7 +135,7 @@ homebrew_casks:
     directory: Casks
 
     homepage: "https://github.com/agrechin/gosemver"
-    description: A command-line utility and a library for validating, comparing, and manipulating semantic versions, fully adhering to the Semantic Versioning 2.0.0 specification.
+    description: CLI and library to validate, compare, and manipulate semantic versions
     license: "MIT"
     skip_upload: false
 
