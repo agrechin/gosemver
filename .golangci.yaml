@@ -13,8 +13,10 @@ linters:
   disable:
     - depguard
     - exhaustruct
+    - exhaustruct_v5 # successor of exhaustruct in golangci-lint v2.15
     - forbidigo
     - gochecknoglobals
+    - gomodguard # deprecated since v2.12, superseded by gomodguard_v2
     - varnamelen
     - wsl
   settings:
@@ -38,6 +40,7 @@ linters:
       #   text: return statements should not be cuddled if block has more than two lines
       - linters:
           - funlen
+          - goconst
           - lll
         path: _test\.go
       - linters:
