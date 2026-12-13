@@ -1,6 +1,6 @@
 # Build arguments
 ARG BUILD_IMAGE_PATH=golang
-ARG BUILD_IMAGE_TAG=1.27.4-alpine3.24
+ARG BUILD_IMAGE_TAG=1.27.5-alpine3.24
 
 # Build-time metadata
 ARG VERSION=unknown
